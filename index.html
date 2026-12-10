@@ -412,7 +412,7 @@
   <main class="card">
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="editorCanvas" width="512" height="512"></canvas>
-      <div class="empty-hint" id="emptyHint">
+      <div class="empty-hint hidden" id="emptyHint">
         <span>Upload your photo from below</span>
         <small style="margin-top:4px; opacity:0.8;">You can drag with finger or mouse to position</small>
       </div>
@@ -558,6 +558,18 @@
         ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
       }
 
+      // Placeholder hint when no photo uploaded (draws on top of frame)
+      if (!userImg) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+        ctx.font = "bold 20px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Upload your photo", canvas.width / 2, canvas.height / 2);
+        ctx.font = "14px 'Hind Siliguri', sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fillText("Frame preview will appear here", canvas.width / 2, canvas.height / 2 + 30);
+      }
+
       // Draw Batch & Session text on canvas
       if (userImg && (batchText || sessionText)) {
         ctx.fillStyle = "#ffffff";
@@ -572,18 +584,6 @@
         if (batchText) ctx.fillText(batchText, canvas.width / 2, bottomY);
         if (sessionText) ctx.fillText(sessionText, canvas.width / 2, bottomY + 34);
         ctx.shadowBlur = 0;
-      }
-
-      // Placeholder hint when no photo uploaded
-      if (!userImg && !frameLoaded) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
-        ctx.font = "bold 20px 'Hind Siliguri', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("Upload your photo", canvas.width / 2, canvas.height / 2);
-        ctx.font = "14px 'Hind Siliguri', sans-serif";
-        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-        ctx.fillText("Frame preview will appear here", canvas.width / 2, canvas.height / 2 + 30);
       }
     }
 
