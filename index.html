@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -489,7 +489,14 @@
     // 1. ADD / EDIT YOUR FRAME NAMES HERE
     // =========================================================
     const FRAMES = [
-      { name: "Photo Frame", src: "frames/PHOTO-FREAM.png" }
+      {
+        name: "Photo Frame",
+        src: "frames/PHOTO-FREAM.png",
+        // Normalized (0..1) layout matching the frame's transparent circle & Batch/Session pill
+        circle: { cx: 0.593, cy: 0.432, r: 0.278 },
+        batchPos: { x: 0.744, y: 0.768, maxWidth: 0.072 },
+        sessionPos: { x: 0.929, y: 0.768, maxWidth: 0.088 }
+      }
       // To add more frames, add with comma like the line above:
       // ,{ name: "Frame 2", src: "frames/frame2.png" }
       // ,{ name: "Frame 3", src: "frames/frame3.png" }
@@ -518,21 +525,24 @@
     const batchInput = document.getElementById("batchInput");
     const sessionInput = document.getElementById("sessionInput");
 
+    const BASE_SIZE = 512;
+    const DEFAULT_CIRCLE = { cx: 0.5, cy: 0.5, r: 0.5 };
+    const DEFAULT_BATCH_POS = { x: 0.5, y: 0.88, maxWidth: 0.4 };
+    const DEFAULT_SESSION_POS = { x: 0.5, y: 0.94, maxWidth: 0.4 };
+
     let userImg = null;
     let frameImg = new Image();
     let frameLoaded = false;
+    let frameError = false;
+    let currentFrame = FRAMES[0];
     let batchText = "";
     let sessionText = "";
 
-    // Photo transform state
+    // Photo transform state (measured in BASE_SIZE = 512px coordinate space)
     let scale = 1;
     let baseScale = 1;
     let offsetX = 0;
     let offsetY = 0;
-
-    // Hint text position inside the frame circle (adjust these to center the text in the circle)
-    let hintOffsetX = 0;
-    let hintOffsetY = 0;
 
     // Drag state (Pointer Events = Mouse + Mobile Touch)
     let isDragging = false;
@@ -540,66 +550,119 @@
     let startY = 0;
     let lastDrawTime = 0;
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function getFrameLayout() {
+      return {
+        circle: currentFrame?.circle || DEFAULT_CIRCLE,
+        batchPos: currentFrame?.batchPos || DEFAULT_BATCH_POS,
+        sessionPos: currentFrame?.sessionPos || DEFAULT_SESSION_POS
+      };
+    }
 
-      // Background fill
-      ctx.fillStyle = "#0b1120";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function computeBaseScale(img) {
+      const { circle } = getFrameLayout();
+      const targetDiameter = circle.r * 2 * BASE_SIZE;
+      return Math.max(targetDiameter / img.width, targetDiameter / img.height);
+    }
 
-      // Draw User Photo
+    // Shared renderer used for live canvas, preview modal, and HD 1080x1080 export
+    function renderComposite(targetCtx, size, includeHint = false) {
+      const ratio = size / BASE_SIZE;
+      const { circle, batchPos, sessionPos } = getFrameLayout();
+
+      targetCtx.clearRect(0, 0, size, size);
+      targetCtx.fillStyle = "#0b1120";
+      targetCtx.fillRect(0, 0, size, size);
+
+      // Draw User Photo centered inside the frame's cutout circle
       if (userImg) {
-        const finalScale = baseScale * scale;
+        const finalScale = baseScale * scale * ratio;
         const drawW = userImg.width * finalScale;
         const drawH = userImg.height * finalScale;
-        const x = (canvas.width - drawW) / 2 + offsetX;
-        const y = (canvas.height - drawH) / 2 + offsetY;
-        ctx.drawImage(userImg, x, y, drawW, drawH);
+        const x = circle.cx * size - drawW / 2 + offsetX * ratio;
+        const y = circle.cy * size - drawH / 2 + offsetY * ratio;
+        targetCtx.drawImage(userImg, x, y, drawW, drawH);
       }
 
       // Draw Selected PNG Frame on top
       if (frameLoaded) {
-        ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+        targetCtx.drawImage(frameImg, 0, 0, size, size);
+      } else if (frameError) {
+        targetCtx.fillStyle = "#ff4d4d";
+        targetCtx.font = `bold ${Math.round(18 * ratio)}px 'Hind Siliguri', sans-serif`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText("Frame could not be loaded!", size / 2, size / 2);
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.font = `${Math.round(14 * ratio)}px 'Hind Siliguri', sans-serif`;
+        targetCtx.fillText(currentFrame.src, size / 2, size / 2 + 28 * ratio);
       }
 
-      // Placeholder hint when no photo uploaded (draws on top of frame)
-      if (!userImg) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
-        ctx.font = "bold 20px 'Hind Siliguri', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("Upload your photo", canvas.width / 2 + hintOffsetX, canvas.height / 2 + hintOffsetY);
-        ctx.font = "14px 'Hind Siliguri', sans-serif";
-        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-        ctx.fillText("Frame preview will appear here", canvas.width / 2 + hintOffsetX, canvas.height / 2 + hintOffsetY + 30);
+      // Placeholder hint when no photo uploaded (drawn inside the dark transparent circle)
+      if (includeHint && !userImg && !frameError) {
+        const hx = circle.cx * size;
+        const hy = circle.cy * size;
+        targetCtx.fillStyle = "#e2e8f0";
+        targetCtx.font = `bold ${Math.round(18 * ratio)}px 'Hind Siliguri', sans-serif`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText("Upload your photo", hx, hy - 10 * ratio);
+        targetCtx.font = `${Math.round(13 * ratio)}px 'Hind Siliguri', sans-serif`;
+        targetCtx.fillStyle = "#94a3b8";
+        targetCtx.fillText("Photo will appear here", hx, hy + 16 * ratio);
       }
 
-      // Draw Batch & Session text on canvas
+      // Draw Batch & Session text aligned to the frame's Batch/Session pill
       if (userImg && (batchText || sessionText)) {
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const bottomY = canvas.height - 60;
-        ctx.shadowColor = "rgba(0,0,0,0.8)";
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 2;
-        if (batchText) ctx.fillText(batchText, canvas.width / 2, bottomY);
-        if (sessionText) ctx.fillText(sessionText, canvas.width / 2, bottomY + 34);
-        ctx.shadowBlur = 0;
+        const fontSize = Math.round(size * 0.022);
+        targetCtx.save();
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.font = `700 ${fontSize}px 'Poppins', 'Hind Siliguri', sans-serif`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.shadowColor = "rgba(0, 0, 0, 0.55)";
+        targetCtx.shadowBlur = 3 * ratio;
+        targetCtx.shadowOffsetX = 0;
+        targetCtx.shadowOffsetY = 1 * ratio;
+
+        if (batchText) {
+          targetCtx.fillText(
+            batchText,
+            batchPos.x * size,
+            batchPos.y * size,
+            batchPos.maxWidth * size
+          );
+        }
+        if (sessionText) {
+          targetCtx.fillText(
+            sessionText,
+            sessionPos.x * size,
+            sessionPos.y * size,
+            sessionPos.maxWidth * size
+          );
+        }
+        targetCtx.restore();
       }
+    }
+
+    function draw() {
+      renderComposite(ctx, canvas.width, true);
     }
 
     function selectFrame(index) {
       const selected = FRAMES[index];
+      currentFrame = selected;
       frameNameEl.textContent = selected.name;
 
       document.querySelectorAll(".frame-item").forEach((el, i) => {
         el.classList.toggle("active", i === index);
       });
 
+      if (userImg) {
+        baseScale = computeBaseScale(userImg);
+      }
+
       frameLoaded = false;
+      frameError = false;
       frameImg = new Image();
       frameImg.onload = () => {
         frameLoaded = true;
@@ -607,16 +670,8 @@
       };
       frameImg.onerror = () => {
         frameLoaded = false;
-        ctx.fillStyle = "#0b1120";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#ff4d4d";
-        ctx.font = "bold 18px 'Hind Siliguri', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("Frame could not be loaded!", canvas.width / 2, canvas.height / 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "14px 'Hind Siliguri', sans-serif";
-        ctx.fillText(selected.src, canvas.width / 2, canvas.height / 2 + 30);
+        frameError = true;
+        draw();
       };
       frameImg.src = selected.src;
     }
@@ -668,8 +723,8 @@
         const img = new Image();
         img.onload = () => {
           userImg = img;
-          // Auto-fit photo to cover canvas
-          baseScale = Math.max(canvas.width / img.width, canvas.height / img.height);
+          // Auto-fit photo to cover the frame's circular cutout
+          baseScale = computeBaseScale(img);
           resetTransform();
           emptyHint.classList.add("hidden");
           zoomSlider.disabled = false;
@@ -760,37 +815,7 @@
       if (!userImg || !batchText || !sessionText) return;
 
       // Draw preview to modal canvas (512x512)
-      modalPreviewCtx.fillStyle = "#0b1120";
-      modalPreviewCtx.fillRect(0, 0, 512, 512);
-
-      if (userImg) {
-        const finalScale = baseScale * scale;
-        const drawW = userImg.width * finalScale;
-        const drawH = userImg.height * finalScale;
-        const x = (512 - drawW) / 2 + offsetX;
-        const y = (512 - drawH) / 2 + offsetY;
-        modalPreviewCtx.drawImage(userImg, x, y, drawW, drawH);
-      }
-
-      if (frameLoaded) {
-        modalPreviewCtx.drawImage(frameImg, 0, 0, 512, 512);
-      }
-
-      if (userImg && (batchText || sessionText)) {
-        modalPreviewCtx.fillStyle = "#ffffff";
-        modalPreviewCtx.font = "bold 24px 'Hind Siliguri', sans-serif";
-        modalPreviewCtx.textAlign = "center";
-        modalPreviewCtx.textBaseline = "middle";
-        const bottomY = 512 - 60;
-        modalPreviewCtx.shadowColor = "rgba(0,0,0,0.8)";
-        modalPreviewCtx.shadowBlur = 6;
-        modalPreviewCtx.shadowOffsetX = 0;
-        modalPreviewCtx.shadowOffsetY = 2;
-        if (batchText) modalPreviewCtx.fillText(batchText, 256, bottomY);
-        if (sessionText) modalPreviewCtx.fillText(sessionText, 256, bottomY + 34);
-        modalPreviewCtx.shadowBlur = 0;
-      }
-
+      renderComposite(modalPreviewCtx, modalPreviewCanvas.width, false);
       downloadModal.classList.add("active");
     });
 
@@ -803,38 +828,10 @@
       hdCanvas.height = 1080;
       const hdCtx = hdCanvas.getContext("2d");
 
-      hdCtx.fillStyle = "#0b1120";
-      hdCtx.fillRect(0, 0, 1080, 1080);
-
-      if (userImg) {
-        const finalScale = baseScale * scale;
-        const drawW = userImg.width * finalScale;
-        const drawH = userImg.height * finalScale;
-        const x = (1080 - drawW) / 2 + offsetX;
-        const y = (1080 - drawH) / 2 + offsetY;
-        hdCtx.drawImage(userImg, x, y, drawW, drawH);
-      }
-
-      if (frameLoaded) {
-        hdCtx.drawImage(frameImg, 0, 0, 1080, 1080);
-      }
-
-      if (userImg && (batchText || sessionText)) {
-        hdCtx.fillStyle = "#ffffff";
-        hdCtx.font = "bold 24px 'Hind Siliguri', sans-serif";
-        hdCtx.textAlign = "center";
-        hdCtx.textBaseline = "middle";
-        const bottomY = 1080 - 60;
-        hdCtx.shadowColor = "rgba(0,0,0,0.8)";
-        hdCtx.shadowBlur = 6;
-        hdCtx.shadowOffsetX = 0;
-        hdCtx.shadowOffsetY = 2;
-        if (batchText) hdCtx.fillText(batchText, 540, bottomY);
-        if (sessionText) hdCtx.fillText(sessionText, 540, bottomY + 34);
-        hdCtx.shadowBlur = 0;
-      }
+      renderComposite(hdCtx, hdCanvas.width, false);
 
       hdCanvas.toBlob((blob) => {
+        if (!blob) return;
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = "PPI-CST-25-Reunion-Frame.png";
