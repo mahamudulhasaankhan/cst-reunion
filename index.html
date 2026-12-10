@@ -491,7 +491,7 @@
     const FRAMES = [
       {
         name: "Photo Frame",
-        src: "frames/PHOTO-FREAM.png",
+        src: "frames/PHOTO-FREAM.png?v=2",
         // Normalized (0..1) layout matching the frame's transparent circle & Batch/Session pill
         circle: { cx: 0.593, cy: 0.432, r: 0.278 },
         batchPos: { x: 0.744, y: 0.768, maxWidth: 0.072 },
@@ -504,7 +504,7 @@
 
     const DEFAULT_CAPTION =
       "I am here at the 25th anniversary reunion of Patuakhali Polytechnic Institute CST Department! Will you come? 🎉\n\nCreate your own frame from here: " +
-      window.location.href +
+      window.location.href.split("?")[0] +
       "\n#PPICST25 #CSTReunion #PPIReunion";
 
     // =========================================================
