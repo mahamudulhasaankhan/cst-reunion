@@ -353,13 +353,13 @@
       display: none;
     }
 
-    /* Batch & Session Inputs */
+    /* Batch & Session Dropdowns */
     .batch-session-group {
       display: flex;
       gap: 10px;
       margin-top: 4px;
     }
-    .batch-session-group input[type="text"] {
+    .batch-session-group select {
       flex: 1;
       padding: 10px 12px;
       border-radius: 10px;
@@ -369,13 +369,18 @@
       font-family: inherit;
       font-size: 0.95rem;
       outline: none;
+      cursor: pointer;
       transition: border-color 0.2s;
     }
-    .batch-session-group input[type="text"]:focus {
+    .batch-session-group select:focus {
       border-color: var(--gold);
     }
-    .batch-session-group input[type="text"]::placeholder {
+    .batch-session-group select:invalid {
       color: var(--muted);
+    }
+    .batch-session-group select option {
+      background: #0b1120;
+      color: var(--text);
     }
 
     /* Mobile adjustments */
@@ -458,10 +463,14 @@
         <div class="frame-list" id="frameList"></div>
       </div>
 
-      <!-- Batch & Session Inputs -->
+      <!-- Batch & Session Dropdowns -->
       <div class="batch-session-group">
-        <input type="text" id="batchInput" placeholder="Batch (e.g., 2001-2006)" maxlength="30" />
-        <input type="text" id="sessionInput" placeholder="Session (e.g., 2002-2006)" maxlength="30" />
+        <select id="batchInput" aria-label="Select Batch" required>
+          <option value="" disabled selected>Select Batch</option>
+        </select>
+        <select id="sessionInput" aria-label="Select Session" required>
+          <option value="" disabled selected>Select Session</option>
+        </select>
       </div>
 
       <!-- Download & Copy Caption -->
@@ -694,17 +703,35 @@
     // Load first frame by default
     if (FRAMES.length > 0) selectFrame(0);
 
+    // Populate Batch (01..30) and Session (2000-01..2029-30) dropdowns
+    for (let i = 1; i <= 30; i++) {
+      const val = String(i).padStart(2, "0");
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = `Batch ${val}`;
+      batchInput.appendChild(opt);
+    }
+
+    for (let y = 2000; y <= 2029; y++) {
+      const next = String((y + 1) % 100).padStart(2, "0");
+      const val = `${y}-${next}`;
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = `Session ${val}`;
+      sessionInput.appendChild(opt);
+    }
+
     function updateDownloadState() {
       downloadBtn.disabled = !(userImg && batchText && sessionText);
     }
 
-    batchInput.addEventListener("input", () => {
+    batchInput.addEventListener("change", () => {
       batchText = batchInput.value.trim();
       draw();
       updateDownloadState();
     });
 
-    sessionInput.addEventListener("input", () => {
+    sessionInput.addEventListener("change", () => {
       sessionText = sessionInput.value.trim();
       draw();
       updateDownloadState();
