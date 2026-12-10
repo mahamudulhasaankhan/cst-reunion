@@ -285,6 +285,31 @@
       display: none;
     }
 
+    /* Batch & Session Inputs */
+    .batch-session-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .batch-session-group input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .batch-session-group input[type="text"]:focus {
+      border-color: var(--gold);
+    }
+    .batch-session-group input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
     /* Mobile adjustments */
     @media (max-width: 480px) {
       .upload-row {
@@ -301,6 +326,9 @@
       }
       h1 {
         font-size: 1.35rem;
+      }
+      .batch-session-group {
+        flex-direction: column;
       }
     }
   </style>
@@ -346,6 +374,12 @@
           <span id="frameName">Frame 1</span>
         </div>
         <div class="frame-list" id="frameList"></div>
+      </div>
+
+      <!-- Batch & Session Inputs -->
+      <div class="batch-session-group">
+        <input type="text" id="batchInput" placeholder="ব্যাচ (যেমন: ২০০১-২০০৬)" maxlength="30" />
+        <input type="text" id="sessionInput" placeholder="সেশন (যেমন: ২০০২-২০০৬)" maxlength="30" />
       </div>
 
       <!-- Download & Copy Caption -->
@@ -399,10 +433,14 @@
     const copyCaptionBtn = document.getElementById("copyCaptionBtn");
     const frameListEl = document.getElementById("frameList");
     const frameNameEl = document.getElementById("frameName");
+    const batchInput = document.getElementById("batchInput");
+    const sessionInput = document.getElementById("sessionInput");
 
     let userImg = null;
     let frameImg = new Image();
     let frameLoaded = false;
+    let batchText = "";
+    let sessionText = "";
 
     // Photo transform state
     let scale = 1;
@@ -435,6 +473,22 @@
       // Draw Selected PNG Frame on top
       if (frameLoaded) {
         ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+      }
+
+      // Draw Batch & Session text on canvas
+      if (userImg && (batchText || sessionText)) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const bottomY = canvas.height - 60;
+        ctx.shadowColor = "rgba(0,0,0,0.8)";
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 2;
+        if (batchText) ctx.fillText(batchText, canvas.width / 2, bottomY);
+        if (sessionText) ctx.fillText(sessionText, canvas.width / 2, bottomY + 34);
+        ctx.shadowBlur = 0;
       }
 
       // Placeholder hint when no photo uploaded
@@ -497,6 +551,22 @@
     // Load first frame by default
     if (FRAMES.length > 0) selectFrame(0);
 
+    function updateDownloadState() {
+      downloadBtn.disabled = !(userImg && batchText && sessionText);
+    }
+
+    batchInput.addEventListener("input", () => {
+      batchText = batchInput.value.trim();
+      draw();
+      updateDownloadState();
+    });
+
+    sessionInput.addEventListener("input", () => {
+      sessionText = sessionInput.value.trim();
+      draw();
+      updateDownloadState();
+    });
+
     // Handle Photo Upload
     photoInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -512,7 +582,7 @@
           resetTransform();
           emptyHint.classList.add("hidden");
           zoomSlider.disabled = false;
-          downloadBtn.disabled = false;
+          updateDownloadState();
           draw();
         };
         img.src = event.target.result;
@@ -572,7 +642,7 @@
 
     // Download HD PNG (1080x1080)
     downloadBtn.addEventListener("click", () => {
-      if (!userImg) return;
+      if (!userImg || !batchText || !sessionText) return;
       canvas.toBlob((blob) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
