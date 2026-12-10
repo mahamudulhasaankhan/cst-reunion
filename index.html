@@ -126,6 +126,71 @@
       opacity: 0;
     }
 
+    /* Download Preview Modal */
+    .download-modal {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .download-modal.active {
+      display: flex;
+    }
+    .download-modal-content {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      max-width: 90%;
+      max-height: 90vh;
+      overflow: auto;
+      position: relative;
+    }
+    .close-modal {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: 28px;
+      cursor: pointer;
+      color: var(--muted);
+      line-height: 1;
+    }
+    .close-modal:hover {
+      color: var(--text);
+    }
+    .download-modal canvas {
+      max-width: 100%;
+      max-height: 60vh;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0b1120;
+      display: block;
+      margin: 0 auto;
+    }
+    .download-modal h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+    }
+    .download-modal p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+    .download-modal .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .download-modal .modal-actions .btn {
+      flex: none;
+    }
+
     /* Controls */
     .controls {
       margin-top: 16px;
@@ -343,10 +408,24 @@
 
   <main class="card">
     <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="editorCanvas" width="1080" height="1080"></canvas>
+      <canvas id="editorCanvas" width="512" height="512"></canvas>
       <div class="empty-hint" id="emptyHint">
         <span>নিচ থেকে আপনার ছবি আপলোড করুন</span>
         <small style="margin-top:4px; opacity:0.8;">ছবি আঙুল বা মাউস দিয়ে ড্র্যাগ করে সেট করতে পারবেন</small>
+      </div>
+    </div>
+
+    <!-- Download Preview Modal -->
+    <div class="download-modal" id="downloadModal">
+      <div class="download-modal-content">
+        <span class="close-modal" id="closeDownloadModal">&times;</span>
+        <h3>Download Preview</h3>
+        <p>Review your frame before downloading</p>
+        <canvas id="modalPreviewCanvas" width="512" height="512"></canvas>
+        <div class="modal-actions">
+          <button id="confirmDownloadBtn" class="btn btn-download">⬇ Download HD</button>
+          <button id="cancelDownloadBtn" class="btn btn-reset">Cancel</button>
+        </div>
       </div>
     </div>
 
@@ -452,6 +531,7 @@
     let isDragging = false;
     let startX = 0;
     let startY = 0;
+    let lastDrawTime = 0;
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -572,6 +652,10 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      // Same filename does not trigger change event again,
+      // so reset input value to allow re-selecting the same file.
+      photoInput.value = "";
+
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
@@ -620,6 +704,11 @@
 
     canvasWrap.addEventListener("pointermove", (e) => {
       if (!isDragging || !userImg) return;
+      const now = performance.now();
+      // Throttle redraw to ~60 fps for smoother dragging
+      if (now - lastDrawTime < 16) return;
+      lastDrawTime = now;
+
       const rect = canvas.getBoundingClientRect();
       const ratio = canvas.width / rect.width;
 
@@ -640,10 +729,105 @@
     canvasWrap.addEventListener("pointerup", endDrag);
     canvasWrap.addEventListener("pointercancel", endDrag);
 
-    // Download HD PNG (1080x1080)
+    // Download Preview Modal elements
+    const downloadModal = document.getElementById("downloadModal");
+    const modalPreviewCanvas = document.getElementById("modalPreviewCanvas");
+    const modalPreviewCtx = modalPreviewCanvas.getContext("2d");
+    const confirmDownloadBtn = document.getElementById("confirmDownloadBtn");
+    const cancelDownloadBtn = document.getElementById("cancelDownloadBtn");
+    const closeDownloadModal = document.getElementById("closeDownloadModal");
+
+    function closeModal() {
+      downloadModal.classList.remove("active");
+    }
+
+    closeDownloadModal.addEventListener("click", closeModal);
+    cancelDownloadBtn.addEventListener("click", closeModal);
+
+    downloadModal.addEventListener("click", (e) => {
+      if (e.target === downloadModal) closeModal();
+    });
+
+    // Download button opens preview modal
     downloadBtn.addEventListener("click", () => {
       if (!userImg || !batchText || !sessionText) return;
-      canvas.toBlob((blob) => {
+
+      // Draw preview to modal canvas (512x512)
+      modalPreviewCtx.fillStyle = "#0b1120";
+      modalPreviewCtx.fillRect(0, 0, 512, 512);
+
+      if (userImg) {
+        const finalScale = baseScale * scale;
+        const drawW = userImg.width * finalScale;
+        const drawH = userImg.height * finalScale;
+        const x = (512 - drawW) / 2 + offsetX;
+        const y = (512 - drawH) / 2 + offsetY;
+        modalPreviewCtx.drawImage(userImg, x, y, drawW, drawH);
+      }
+
+      if (frameLoaded) {
+        modalPreviewCtx.drawImage(frameImg, 0, 0, 512, 512);
+      }
+
+      if (userImg && (batchText || sessionText)) {
+        modalPreviewCtx.fillStyle = "#ffffff";
+        modalPreviewCtx.font = "bold 24px 'Hind Siliguri', sans-serif";
+        modalPreviewCtx.textAlign = "center";
+        modalPreviewCtx.textBaseline = "middle";
+        const bottomY = 512 - 60;
+        modalPreviewCtx.shadowColor = "rgba(0,0,0,0.8)";
+        modalPreviewCtx.shadowBlur = 6;
+        modalPreviewCtx.shadowOffsetX = 0;
+        modalPreviewCtx.shadowOffsetY = 2;
+        if (batchText) modalPreviewCtx.fillText(batchText, 256, bottomY);
+        if (sessionText) modalPreviewCtx.fillText(sessionText, 256, bottomY + 34);
+        modalPreviewCtx.shadowBlur = 0;
+      }
+
+      downloadModal.classList.add("active");
+    });
+
+    // Confirm download - renders HD 1080x1080
+    confirmDownloadBtn.addEventListener("click", () => {
+      closeModal();
+
+      const hdCanvas = document.createElement("canvas");
+      hdCanvas.width = 1080;
+      hdCanvas.height = 1080;
+      const hdCtx = hdCanvas.getContext("2d");
+
+      hdCtx.fillStyle = "#0b1120";
+      hdCtx.fillRect(0, 0, 1080, 1080);
+
+      if (userImg) {
+        const finalScale = baseScale * scale;
+        const drawW = userImg.width * finalScale;
+        const drawH = userImg.height * finalScale;
+        const x = (1080 - drawW) / 2 + offsetX;
+        const y = (1080 - drawH) / 2 + offsetY;
+        hdCtx.drawImage(userImg, x, y, drawW, drawH);
+      }
+
+      if (frameLoaded) {
+        hdCtx.drawImage(frameImg, 0, 0, 1080, 1080);
+      }
+
+      if (userImg && (batchText || sessionText)) {
+        hdCtx.fillStyle = "#ffffff";
+        hdCtx.font = "bold 24px 'Hind Siliguri', sans-serif";
+        hdCtx.textAlign = "center";
+        hdCtx.textBaseline = "middle";
+        const bottomY = 1080 - 60;
+        hdCtx.shadowColor = "rgba(0,0,0,0.8)";
+        hdCtx.shadowBlur = 6;
+        hdCtx.shadowOffsetX = 0;
+        hdCtx.shadowOffsetY = 2;
+        if (batchText) hdCtx.fillText(batchText, 540, bottomY);
+        if (sessionText) hdCtx.fillText(sessionText, 540, bottomY + 34);
+        hdCtx.shadowBlur = 0;
+      }
+
+      hdCanvas.toBlob((blob) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = "PPI-CST-25-Reunion-Frame.png";
