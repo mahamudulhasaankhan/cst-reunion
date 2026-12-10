@@ -509,11 +509,11 @@
 
       <!-- Batch & Session Dropdowns -->
       <div class="batch-session-group">
-        <select id="batchInput" aria-label="Select Batch" required>
-          <option value="" disabled selected>Select Batch</option>
+        <select id="batchInput" aria-label="Select Batch" autocomplete="off" required>
+          <option value="" selected>Select Batch</option>
         </select>
-        <select id="sessionInput" aria-label="Select Session" required>
-          <option value="" disabled selected>Select Session</option>
+        <select id="sessionInput" aria-label="Select Session" autocomplete="off" required>
+          <option value="" selected>Select Session</option>
         </select>
       </div>
 
@@ -774,6 +774,12 @@
       opt.textContent = `Session ${val}`;
       sessionInput.appendChild(opt);
     }
+
+    // Ensure placeholders stay selected by default across iOS Safari & soft reloads
+    batchInput.value = "";
+    sessionInput.value = "";
+    batchText = "";
+    sessionText = "";
 
     function updateDownloadState() {
       downloadBtn.disabled = !(userImg && batchText && sessionText);
