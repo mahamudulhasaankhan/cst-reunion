@@ -436,6 +436,18 @@
       if (frameLoaded) {
         ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
       }
+
+      // Placeholder hint when no photo uploaded
+      if (!userImg && !frameLoaded) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+        ctx.font = "bold 20px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("আপনার ছবি আপলোড করুন", canvas.width / 2, canvas.height / 2);
+        ctx.font = "14px 'Hind Siliguri', sans-serif";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fillText("ফ্রেম preview এখানে দেখাবে", canvas.width / 2, canvas.height / 2 + 30);
+      }
     }
 
     function selectFrame(index) {
@@ -454,7 +466,16 @@
       };
       frameImg.onerror = () => {
         frameLoaded = false;
-        draw();
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ff4d4d";
+        ctx.font = "bold 18px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("ফ্রেম লোড করা যায়নি!", canvas.width / 2, canvas.height / 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "14px 'Hind Siliguri', sans-serif";
+        ctx.fillText(selected.src, canvas.width / 2, canvas.height / 2 + 30);
       };
       frameImg.src = selected.src;
     }
@@ -469,6 +490,9 @@
       btn.addEventListener("click", () => selectFrame(index));
       frameListEl.appendChild(btn);
     });
+
+    // Initial draw so placeholder shows immediately
+    draw();
 
     // Load first frame by default
     if (FRAMES.length > 0) selectFrame(0);
