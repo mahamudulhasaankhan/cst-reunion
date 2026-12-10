@@ -494,8 +494,8 @@
         src: "frames/PHOTO-FREAM.png?v=2",
         // Normalized (0..1) layout matching the frame's transparent circle & Batch/Session pill
         circle: { cx: 0.593, cy: 0.432, r: 0.278 },
-        batchPos: { x: 0.744, y: 0.768, maxWidth: 0.072 },
-        sessionPos: { x: 0.929, y: 0.768, maxWidth: 0.088 }
+        batchPos: { x: 0.710, y: 0.778, maxWidth: 0.068, align: "left" },
+        sessionPos: { x: 0.885, y: 0.778, maxWidth: 0.085, align: "left" }
       }
       // To add more frames, add with comma like the line above:
       // ,{ name: "Frame 2", src: "frames/frame2.png" }
@@ -612,19 +612,19 @@
       }
 
       // Draw Batch & Session text aligned to the frame's Batch/Session pill
-      if (userImg && (batchText || sessionText)) {
-        const fontSize = Math.round(size * 0.022);
+      if (batchText || sessionText) {
+        const fontSize = Math.round(size * 0.025);
         targetCtx.save();
         targetCtx.fillStyle = "#ffffff";
         targetCtx.font = `700 ${fontSize}px 'Poppins', 'Hind Siliguri', sans-serif`;
-        targetCtx.textAlign = "center";
-        targetCtx.textBaseline = "middle";
-        targetCtx.shadowColor = "rgba(0, 0, 0, 0.55)";
-        targetCtx.shadowBlur = 3 * ratio;
+        targetCtx.textBaseline = "alphabetic";
+        targetCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        targetCtx.shadowBlur = 2 * ratio;
         targetCtx.shadowOffsetX = 0;
         targetCtx.shadowOffsetY = 1 * ratio;
 
         if (batchText) {
+          targetCtx.textAlign = batchPos.align || "center";
           targetCtx.fillText(
             batchText,
             batchPos.x * size,
@@ -633,6 +633,7 @@
           );
         }
         if (sessionText) {
+          targetCtx.textAlign = sessionPos.align || "center";
           targetCtx.fillText(
             sessionText,
             sessionPos.x * size,
