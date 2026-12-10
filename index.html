@@ -10,7 +10,7 @@
 
   <!-- Facebook / Messenger Share Preview (Open Graph) -->
   <meta property="og:title" content="CST 25 Years Reunion | Patuakhali Polytechnic Institute" />
-  <meta property="og:description" content="আমি থাকছি, তুমি আসবে কি? নিজের Reunion DP Frame বানিয়ে শেয়ার করো!" />
+  <meta property="og:description" content="I am here, will you come? Create and share your own Reunion DP Frame!" />
   <meta property="og:image" content="og-banner.jpg" />
   <meta property="og:type" content="website" />
 
@@ -406,15 +406,15 @@
   <header>
     <div class="badge">25 Years Reunion</div>
     <h1>PPI CST Department Reunion</h1>
-    <p class="subtitle">আমি থাকছি, তুমি আসবে কি?</p>
+    <p class="subtitle">I am here, will you come?</p>
   </header>
 
   <main class="card">
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="editorCanvas" width="512" height="512"></canvas>
       <div class="empty-hint" id="emptyHint">
-        <span>নিচ থেকে আপনার ছবি আপলোড করুন</span>
-        <small style="margin-top:4px; opacity:0.8;">ছবি আঙুল বা মাউস দিয়ে ড্র্যাগ করে সেট করতে পারবেন</small>
+        <span>Upload your photo from below</span>
+        <small style="margin-top:4px; opacity:0.8;">You can drag with finger or mouse to position</small>
       </div>
     </div>
 
@@ -436,7 +436,7 @@
       <!-- Upload & Reset -->
       <div class="upload-row">
         <label class="btn btn-upload" for="photoInput">
-          📷 ছবি আপলোড করুন
+          📷 Upload Photo
         </label>
         <input type="file" id="photoInput" accept="image/*" />
         <button class="btn btn-reset" id="resetBtn" title="Reset Position">↺</button>
@@ -452,7 +452,7 @@
       <!-- Frame Picker -->
       <div>
         <div class="section-label">
-          <span>ফ্রেম সিলেক্ট করুন</span>
+          <span>Select Frame</span>
           <span id="frameName">Frame 1</span>
         </div>
         <div class="frame-list" id="frameList"></div>
@@ -460,8 +460,8 @@
 
       <!-- Batch & Session Inputs -->
       <div class="batch-session-group">
-        <input type="text" id="batchInput" placeholder="ব্যাচ (যেমন: ২০০১-২০০৬)" maxlength="30" />
-        <input type="text" id="sessionInput" placeholder="সেশন (যেমন: ২০০২-২০০৬)" maxlength="30" />
+        <input type="text" id="batchInput" placeholder="Batch (e.g., 2001-2006)" maxlength="30" />
+        <input type="text" id="sessionInput" placeholder="Session (e.g., 2002-2006)" maxlength="30" />
       </div>
 
       <!-- Download & Copy Caption -->
@@ -470,13 +470,13 @@
       </button>
 
       <button class="btn btn-copy" id="copyCaptionBtn">
-        📋 Facebook Caption কপি করুন
+        📋 Copy Facebook Caption
       </button>
     </div>
 
     <p class="tip">
-      🔒 আপনার ছবি কোনো সার্ভারে আপলোড হয় না — সবকিছু আপনার ফোনেই প্রসেস হয়।<br />
-      (Messenger/Facebook থেকে ডাউনলোড না হলে উপরে <b>⋮</b> থেকে <b>Open in Browser</b> দিন)
+      🔒 Your photo is not uploaded to any server — everything is processed on your phone.<br />
+      (If not downloading from Messenger/Facebook, tap <b>⋮</b> above and select <b>Open in Browser</b>)
     </p>
   </main>
 
@@ -486,22 +486,22 @@
 
   <script>
     // =========================================================
-    // 1. EIKHANE APNAR FRAME GULOR NAM ADD / EDIT KORBEN
+    // 1. ADD / EDIT YOUR FRAME NAMES HERE
     // =========================================================
     const FRAMES = [
       { name: "Photo Frame", src: "frames/PHOTO-FREAM.png" }
-      // Aro frame add korte chaile uporer line-er moto comma diye add korun:
+      // To add more frames, add with comma like the line above:
       // ,{ name: "Frame 2", src: "frames/frame2.png" }
       // ,{ name: "Frame 3", src: "frames/frame3.png" }
     ];
 
     const DEFAULT_CAPTION =
-      "আমি থাকছি পটুয়াখালী পলিটেকনিক ইনস্টিটিউট CST ডিপার্টমেন্টের ২৫ বছর পূর্তি রিইউনিয়নে! তুমি আসবে কি? 🎉\n\nনিজের ফ্রেম বানাও এখান থেকে: " +
+      "I am here at the 25th anniversary reunion of Patuakhali Polytechnic Institute CST Department! Will you come? 🎉\n\nCreate your own frame from here: " +
       window.location.href +
       "\n#PPICST25 #CSTReunion #PPIReunion";
 
     // =========================================================
-    // 2. CANVAS & EDITOR LOGIC (Change na korleo cholbe)
+    // 2. CANVAS & EDITOR LOGIC (No need to change)
     // =========================================================
     const canvas = document.getElementById("editorCanvas");
     const ctx = canvas.getContext("2d");
@@ -580,10 +580,10 @@
         ctx.font = "bold 20px 'Hind Siliguri', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("আপনার ছবি আপলোড করুন", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("Upload your photo", canvas.width / 2, canvas.height / 2);
         ctx.font = "14px 'Hind Siliguri', sans-serif";
         ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-        ctx.fillText("ফ্রেম preview এখানে দেখাবে", canvas.width / 2, canvas.height / 2 + 30);
+        ctx.fillText("Frame preview will appear here", canvas.width / 2, canvas.height / 2 + 30);
       }
     }
 
@@ -609,7 +609,7 @@
         ctx.font = "bold 18px 'Hind Siliguri', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("ফ্রেম লোড করা যায়নি!", canvas.width / 2, canvas.height / 2);
+        ctx.fillText("Frame could not be loaded!", canvas.width / 2, canvas.height / 2);
         ctx.fillStyle = "#ffffff";
         ctx.font = "14px 'Hind Siliguri', sans-serif";
         ctx.fillText(selected.src, canvas.width / 2, canvas.height / 2 + 30);
@@ -846,9 +846,9 @@
     copyCaptionBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(DEFAULT_CAPTION);
-        copyCaptionBtn.textContent = "✅ Caption কপি হয়েছে!";
+        copyCaptionBtn.textContent = "✅ Caption copied!";
         setTimeout(() => {
-          copyCaptionBtn.textContent = "📋 Facebook Caption কপি করুন";
+          copyCaptionBtn.textContent = "📋 Copy Facebook Caption";
         }, 2000);
       } catch {
         alert(DEFAULT_CAPTION);
