@@ -14,6 +14,7 @@
   <meta property="og:image" content="og-banner.jpg" />
   <meta property="og:type" content="website" />
 
+  <link rel="preload" as="image" href="frames/PHOTO-FREAM.png?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -127,6 +128,45 @@
 
     .empty-hint.hidden {
       opacity: 0;
+    }
+
+    /* Frame Loading Shimmer Overlay */
+    .frame-loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(110deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .frame-loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .frame-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(245, 158, 11, 0.22);
+      border-top-color: var(--gold);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     /* Download Preview Modal */
@@ -417,6 +457,10 @@
   <main class="card">
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="editorCanvas" width="512" height="512"></canvas>
+      <div class="frame-loader" id="frameLoader">
+        <div class="frame-spinner"></div>
+        <span>Loading reunion frame...</span>
+      </div>
       <div class="empty-hint hidden" id="emptyHint">
         <span>Upload your photo from below</span>
         <small style="margin-top:4px; opacity:0.8;">You can drag with finger or mouse to position</small>
@@ -523,6 +567,7 @@
     const ctx = canvas.getContext("2d");
     const canvasWrap = document.getElementById("canvasWrap");
     const emptyHint = document.getElementById("emptyHint");
+    const frameLoader = document.getElementById("frameLoader");
     const photoInput = document.getElementById("photoInput");
     const zoomSlider = document.getElementById("zoomSlider");
     const zoomValue = document.getElementById("zoomValue");
@@ -607,7 +652,7 @@
       }
 
       // Placeholder hint when no photo uploaded (drawn inside the dark transparent circle)
-      if (includeHint && !userImg && !frameError) {
+      if (includeHint && frameLoaded && !userImg && !frameError) {
         const hx = circle.cx * size;
         const hy = circle.cy * size;
         targetCtx.fillStyle = "#e2e8f0";
@@ -673,17 +718,26 @@
 
       frameLoaded = false;
       frameError = false;
+      frameLoader.classList.remove("hidden");
       frameImg = new Image();
+      frameImg.decoding = "async";
       frameImg.onload = () => {
         frameLoaded = true;
+        frameLoader.classList.add("hidden");
         draw();
       };
       frameImg.onerror = () => {
         frameLoaded = false;
         frameError = true;
+        frameLoader.classList.add("hidden");
         draw();
       };
       frameImg.src = selected.src;
+      if (frameImg.complete && frameImg.naturalWidth > 0) {
+        frameLoaded = true;
+        frameLoader.classList.add("hidden");
+        draw();
+      }
     }
 
     // Build Frame Thumbnails
