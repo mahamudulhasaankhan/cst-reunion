@@ -284,6 +284,25 @@
     input[type="file"] {
       display: none;
     }
+
+    /* Mobile adjustments */
+    @media (max-width: 480px) {
+      .upload-row {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .btn-upload, .btn-reset {
+        width: 100%;
+        flex: none;
+      }
+      .card {
+        max-width: 100%;
+        padding: 14px;
+      }
+      h1 {
+        font-size: 1.35rem;
+      }
+    }
   </style>
 </head>
 <body>
